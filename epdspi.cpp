@@ -63,7 +63,8 @@ void EpdSpi::init(uint8_t frequency=4,bool debug=false){
 
     //Initialize the SPI bus
     ret=spi_bus_initialize(EPD_HOST, &buscfg, DMA_CHAN);
-    ESP_ERROR_CHECK(ret);
+    // ESP_ERR_INVALID_STATE: another driver already set up this bus, share it
+    if (ret != ESP_ERR_INVALID_STATE) ESP_ERROR_CHECK(ret);
 
     //Attach the EPD to the SPI bus
     ret=spi_bus_add_device(EPD_HOST, &devcfg, &spi);
