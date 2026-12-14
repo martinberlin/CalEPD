@@ -22,6 +22,11 @@ void EpdSpi::init(uint8_t frequency=4,bool debug=false){
     debug_enabled = debug;
 
     //Initialize GPIOs direction & initial states
+    // gpio_set_direction() does not select the GPIO function in the IO MUX
+    gpio_reset_pin((gpio_num_t)CONFIG_EINK_SPI_CS);
+    gpio_reset_pin((gpio_num_t)CONFIG_EINK_DC);
+    gpio_reset_pin((gpio_num_t)CONFIG_EINK_RST);
+    gpio_reset_pin((gpio_num_t)CONFIG_EINK_BUSY);
     gpio_set_direction((gpio_num_t)CONFIG_EINK_SPI_CS, GPIO_MODE_OUTPUT);
     gpio_set_direction((gpio_num_t)CONFIG_EINK_DC, GPIO_MODE_OUTPUT);
     gpio_set_direction((gpio_num_t)CONFIG_EINK_RST, GPIO_MODE_OUTPUT);
