@@ -50,6 +50,8 @@ class Gdey029T94 : public Epd
 
     // Partial update test status please check repository Wiki
     void updateWindow(uint16_t x, uint16_t y, uint16_t w, uint16_t h, bool using_rotation = true);
+    // Next updateWindow() drives every pixel of its window (panel content unknown)
+    void forgetPanelImage() { _panel_known = false; }
   
   private:
     EpdSpi& IO;
@@ -57,6 +59,9 @@ class Gdey029T94 : public Epd
     uint8_t _mono_buffer[GDEY029T94_BUFFER_SIZE];
     uint8_t _buffer1[GDEY029T94_BUFFER_SIZE];
     uint8_t _buffer2[GDEY029T94_BUFFER_SIZE];
+    // Image last sent by updateWindow(), valid while _panel_known
+    uint8_t _panel_buffer[GDEY029T94_BUFFER_SIZE];
+    bool _panel_known = false;
 
     bool debug_enabled = false;
     
