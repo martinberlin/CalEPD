@@ -98,6 +98,7 @@ void Gdey029T94::fillScreen(uint16_t color)
 void Gdey029T94::update()
 {
   _using_partial_mode = false;
+  forgetPanelImage();
   uint64_t startTime = esp_timer_get_time();
   
   // For v1.0 only monochrome supported
@@ -199,20 +200,9 @@ void Gdey029T94::updateWindow(uint16_t x, uint16_t y, uint16_t w, uint16_t h, bo
   IO.cmd(0x22);
   IO.data(0xFF); 
   
-  IO.cmd(0x24); // BW RAM
-  //printf("Loop from ys:%d to ye:%d\n", y, ye);
-
-  for (int16_t y1 = y; y1 <= ye; y1++)
-  {
-    for (int16_t x1 = xs_d8; x1 <= xe_d8; x1++)
-    {
-      uint16_t idx = y1 * (GDEY029T94_WIDTH / 8) + x1;
-      uint8_t data = (idx < sizeof(_mono_buffer)) ? _mono_buffer[idx] : 0x00;
-      IO.data(data);
-    }
-  }
-
-  // If I don't do this then the 2nd partial comes out gray:
+  // RAM2 holds the previous image: the partial waveform drives only the
+  // pixels that differ from it. While the panel image is unknown it holds
+  // the inverse of the new image, so every pixel is driven.
   IO.cmd(0x26); // RAM2
   for (int16_t y1 = y; y1 <= ye; y1++)
   {
@@ -220,9 +210,25 @@ void Gdey029T94::updateWindow(uint16_t x, uint16_t y, uint16_t w, uint16_t h, bo
     {
       uint16_t idx = y1 * (GDEY029T94_WIDTH / 8) + x1;
       uint8_t data = (idx < sizeof(_mono_buffer)) ? _mono_buffer[idx] : 0x00;
-      IO.data(~data);
+      IO.data(_panel_known ? _panel_buffer[idx] : static_cast<uint8_t>(~data));
     }
   }
+
+  // RAM1 gets the new image; every byte sent becomes the panel image.
+  _SetRamPointer(xs_d8, y % 256, y / 256);
+  IO.cmd(0x24); // BW RAM
+  for (int16_t y1 = y; y1 <= ye; y1++)
+  {
+    for (int16_t x1 = xs_d8; x1 <= xe_d8; x1++)
+    {
+      uint16_t idx = y1 * (GDEY029T94_WIDTH / 8) + x1;
+      uint8_t data = (idx < sizeof(_mono_buffer)) ? _mono_buffer[idx] : 0x00;
+      IO.data(data);
+      _panel_buffer[idx] = data;
+    }
+  }
+  const bool whole = xs_d8 == 0 && xe_d8 == GDEY029T94_WIDTH / 8 - 1 && y == 0 && ye == GDEY029T94_HEIGHT - 1;
+  _panel_known = _panel_known || whole;
   
   IO.cmd(0x20);
   _waitBusy("update partial");
